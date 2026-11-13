@@ -1,0 +1,345 @@
+import sys
+import os
+import subprocess
+import re
+import csv
+from pathlib import Path
+from PySide6.QtWidgets import QApplication, QDialog
+from PySide6.QtUiTools import QUiLoader
+from PySide6.QtCore import QFile
+from PySide6.QtGui import QPixmap
+
+FIRMWARE_REGISTER = 1100
+PERSONALITY_REGISTER = 1304
+
+SCRIPT_DIR = Path("Scripts")
+#SCRIPT_DIR = Path(__file__).parent / "Scripts"
+BASH_SCRIPT = SCRIPT_DIR / "action_runner.sh"
+#asset_dir = Path(__file__).parent / "UI/Assets"
+asset_dir = Path("UI/Assets")
+
+
+# Load in values from the personalities.csv file, combine into one dictionary.
+def load_personalities(filepath):
+    personalities = {}
+
+    try:
+        with open(filepath, "r", newline="") as file:
+            reader = csv.DictReader(file)
+
+            for row in reader:
+                personalities[int(row["Personality_Num"])] = row["Personality_Name"]
+
+        return personalities
+
+    except FileNotFoundError as err:
+        return {}
+
+
+class PersonalitySetter(QDialog):
+
+    def __init__(self):
+        super().__init__()
+
+        self.mod_poll_path = "modpoll.exe"
+        self.baud_rate = "38400"
+        self.com_port = "COM5"
+        self.bit_parity = "none"
+        self.modbus_address = "1"
+
+        # Read the personalities.csv file and populate the dictionary for index/name pairs.
+        self.personality_dict = load_personalities(asset_dir / "personalities.csv")
+
+        # Load the UI file
+        loader = QUiLoader()
+        ui_file = QFile("./ui/PersonalitySetterUI.ui", loader)
+        ui_file.open(QFile.OpenModeFlag.ReadOnly)
+
+        self.ui = loader.load(ui_file)
+        ui_file.close()
+
+        # Set pixel maps (images) for connection test status lights
+        self.ui.goodConnectionOffLabel.setPixmap(QPixmap(str(asset_dir /"green_lamp_off.png")))
+        self.ui.goodConnectionOnLabel.setPixmap(QPixmap(str(asset_dir /"green_lamp_on.png")))
+
+        self.ui.warningConnectionOffLabel.setPixmap(QPixmap(str(asset_dir /"yellow_lamp_off.png")))
+        self.ui.warningConnectionOnLabel.setPixmap(QPixmap(str(asset_dir /"yellow_lamp_on.png")))
+
+        self.ui.badConnectionOffLabel.setPixmap(QPixmap(str(asset_dir /"red_lamp_off.png")))
+        self.ui.badConnectionOnLabel.setPixmap(QPixmap(str(asset_dir /"red_lamp_on.png")))
+
+        # Populate the personality combo box with current personalities
+        if self.personality_dict == {}:
+            (self.ui.mainErrorMsgLabel.setText(
+                "Personalities config file not found! Verify that UI/Assets/personalities.csv exists."
+                )
+            )
+
+        else:
+            for key in self.personality_dict.keys():
+                str_to_add = f" {key}: {self.personality_dict[key]}"
+                self.ui.personalityComboBox.addItem(str_to_add)
+
+        self.pushButtons = [
+            self.ui.checkPersonalityPushButton,
+            self.ui.writePersonalityPushButton,
+            self.ui.readBoardFirmwareVersionPushButton,
+            self.ui.testConnectionPushButton
+        ]
+
+        self.toggle_buttons_off()
+
+        # Connect write personality button click to write_personality function
+        self.ui.writePersonalityPushButton.clicked.connect(
+            self.write_personality
+        )
+        # Connect load settings button click to write_comms_settings function
+        self.ui.loadModbusSettingsPushButton.clicked.connect(
+            self.write_comms_settings
+        )
+        # Connect read personality button click to read_personality function
+        self.ui.checkPersonalityPushButton.clicked.connect(
+            self.read_personality
+        )
+
+        # Connect test connection button click to test_modbus_connection function
+        self.ui.testConnectionPushButton.clicked.connect(
+            self.test_modbus_connection
+        )
+
+        # Connect read board firmware button click to read_board_firmware function
+        self.ui.readBoardFirmwareVersionPushButton.clicked.connect(
+            self.read_board_firmware_version
+        )
+
+    # Write a new personality value to the PERSONALITY_REGISTER of the board
+    def write_personality(self):
+        print("Write Personality button clicked!")
+
+        '''# Get communication settings from UI
+        if self.ui.modPollLocationLineEdit.text():
+            self.mod_poll_path = self.ui.modPollLocationLineEdit.text()'''
+
+        # Get selected personality
+        personality_to_write = str(self.ui.personalityComboBox.currentIndex())
+
+        try:
+            # Execute Bash script
+
+            result = subprocess.run(
+                [
+                    "bash",
+                    str(BASH_SCRIPT),
+                    "write_personality",
+                    self.mod_poll_path,
+                    self.baud_rate,
+                    self.com_port,
+                    self.bit_parity,
+                    self.modbus_address,
+                    personality_to_write
+                ],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+
+            if result.returncode == 0:
+                return
+
+            else:
+                print(result.stderr)
+                self.ui.mainErrorMsgLabel.setText(result.stderr)
+
+            return
+
+        except subprocess.TimeoutExpired:
+            print("Write personality timeout!")
+            err_msg = ("Timeout after personality write occurred.\n"
+                       "Board will reboot automatically after a new personality is loaded.\n"
+                       "To verify successful write, read personality after board reboots.")
+            self.ui.mainErrorMsgLabel.setText(err_msg)
+
+
+    # Write user-defined comms settings to the class to be used later.
+    def write_comms_settings(self):
+        print("Write Comms Settings button clicked!")
+        self.ui.mainErrorMsgLabel.setText("")
+
+        # Make sure that the filepath exists and change backslashes to forward slashes.
+        if os.path.isfile(self.ui.modPollLocationLineEdit.text().replace('"', "").replace("'", "")):
+            # Replace backslashes to forward slashes and turn on buttons to allow function. Remove quotes too.
+            print("File exists and is a regular file.")
+            self.mod_poll_path = os.path.normpath(self.ui.modPollLocationLineEdit.text()).replace("\\","/")
+            self.mod_poll_path = self.mod_poll_path.replace('"', "").replace("'", "")
+            self.toggle_buttons_on()
+
+        else:
+            # Display error message and turn off buttons to prevent errors if filepath is wrong.
+            self.ui.mainErrorMsgLabel.setText("File does not exist!\nCheck ModPoll.exe filepath.")
+            self.toggle_buttons_off()
+            return
+
+        self.baud_rate = self.ui.modBusSettingsBaudRateComboBox.currentText()
+        self.com_port = self.ui.modBusSettingsPortComboBox.currentText()
+        self.bit_parity = self.ui.modBusSettingsParityComboBox.currentText()
+        self.modbus_address = str(self.ui.modBusSettingsSpinBox.value())
+
+        self.ui.mainErrorMsgLabel.setText("Settings Saved!")
+
+        print(self.mod_poll_path)
+
+    def read_personality(self):
+        print("Read Personality button clicked!")
+        personality = -1
+        # Execute Bash script
+        result = subprocess.run(
+            [
+                "bash",
+                str(BASH_SCRIPT),
+                "read_personality",
+                self.mod_poll_path,
+                self.baud_rate,
+                self.com_port,
+                self.bit_parity,
+                self.modbus_address
+            ],
+            capture_output=True,
+            text=True,
+            creationflags=subprocess.CREATE_NO_WINDOW
+        )
+
+        if result.returncode == 0:
+            match = re.search(r"\[1304]:\s*(\d+)", result.stdout)
+
+            if match:
+                personality = int(match.group(1))
+
+            print(f"Personality: {personality}")
+
+        else:
+            print(result.stderr)
+            self.ui.mainErrorMsgLabel.setText(result.stderr)
+            return
+
+        personality_text = self.personality_dict[personality]
+
+        self.ui.currentPersonalityNumLabel.setText(str(personality))
+        self.ui.currentPersonalityTextLabel.setText(personality_text)
+
+    # Allow the user to test current modbus settings and "ping" modbus by doing a read on register 1304 (personality).
+    def test_modbus_connection(self):
+        print("Test Modbus connection button clicked!")
+        # Set all lights back to off if not already done & reset error message
+        self.ui.greenLightStack.setCurrentIndex(0)
+        self.ui.yellowLightStack.setCurrentIndex(0)
+        self.ui.redLightStack.setCurrentIndex(0)
+        self.ui.mainErrorMsgLabel.setText("")
+
+
+        # Call the shell script action_runner with the parameters to try connecting via modbus.
+        try:
+            result = subprocess.run(
+                [
+                    "bash",
+                    str(BASH_SCRIPT),
+                    "read_personality",
+                    self.mod_poll_path,
+                    self.baud_rate,
+                    self.com_port,
+                    self.bit_parity,
+                    self.modbus_address
+                ],
+                capture_output=True,
+                text=True,
+                timeout=2,
+                creationflags=subprocess.CREATE_NO_WINDOW
+            )
+
+            # Success error code, turn on green light and display success message
+            if result.returncode == 0:
+                self.ui.greenLightStack.setCurrentIndex(1)
+                self.ui.mainErrorMsgLabel.setText("Connection Successful!")
+                # Green light ON
+
+            # Some error happened, display the message and turn on the red light.
+            elif result.returncode != 0:
+                error_msg = result.stderr
+                print(error_msg)
+                self.ui.mainErrorMsgLabel.setText(error_msg)
+                self.ui.redLightStack.setCurrentIndex(1)
+
+        # Modbus timeout error occurred, indicating that likely port was opened but incorrect settings. Turn yellow on.
+        except subprocess.TimeoutExpired:
+            print("Modbus connection timed out")
+
+            err_msg = ("Modbus connection timed out. Check wiring and settings.\n"
+                       "---Typical I/O Board Settings---\n"
+                       "Baud Rate: 38400\n"
+                       "Com Port: Check Device Manager.\n"
+                       "Parity Bit: none\n"
+                       "Modbus Address: See dip switches/drawings for reference.")
+
+            self.ui.yellowLightStack.setCurrentIndex(1)
+            self.ui.mainErrorMsgLabel.setText(err_msg)
+
+        # Any other exception: show the error and turn on red light.
+        except Exception as e:
+            self.ui.mainErrorMsgLabel.setText(str(e))
+            self.ui.redLightStack.setCurrentIndex(1)
+
+    # Read board firmware version from FIRMWARE_REGISTER
+    def read_board_firmware_version(self):
+        print("Read Firmware button clicked!")
+        firmware_ver = ""
+
+        # Execute Bash script - call action_runner.sh with parameters to run read_firmware_version case.
+        result = subprocess.run(
+            [
+                "bash",
+                str(BASH_SCRIPT),
+                "read_firmware_version",
+                self.mod_poll_path,
+                self.baud_rate,
+                self.com_port,
+                self.bit_parity,
+                self.modbus_address
+            ],
+            capture_output=True,
+            text=True,
+            creationflags=subprocess.CREATE_NO_WINDOW
+        )
+
+        # If successful, find the exact line that contains [1100]. Firmware version returned here.
+        if result.returncode == 0:
+            match = re.search(r"\[1100]:\s*(\d+)", result.stdout)
+
+            # Grab the first match (there should only be one)
+            if match:
+                firmware_ver = match.group(1)
+
+            print(f"Firmware Version: {firmware_ver}")
+
+        else:
+            print(result.stderr)
+
+        # Set the UI label to display the firmware version
+        self.ui.currentBoardFirmwareVersionNumLabel.setText(str(firmware_ver))
+
+    # Toggle enabled state of all buttons in self.pushButtons
+    def toggle_buttons_on(self):
+        for button in self.pushButtons:
+            button.setEnabled(True)
+
+    def toggle_buttons_off(self):
+        for button in self.pushButtons:
+            button.setEnabled(False)
+
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+
+    window = PersonalitySetter()
+    window.ui.show()
+
+    sys.exit(app.exec())

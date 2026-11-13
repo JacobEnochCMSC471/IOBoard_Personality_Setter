@@ -1,0 +1,34 @@
+#!/bin/bash
+
+#. modbus-lib.sh
+source "$SCRIPT_DIR/modbus-lib.sh"
+
+#Registers Migrated
+MODBUS_OUTPUT_STATUS_REGISTER=1300
+MODBUS_STATION_ENABLE_REGISTER=3000
+STATION_CONFIG_START_REGISTER=3002
+MODBUS_PERSONALITY_REGISTER=1304
+
+OUTPUT_REGISTERS_COMMON=1100
+OUTPUT_REGISTERS_HEATER=1200
+INPUT_REGISTERS_COMMON=1300
+INPUT_REGISTERS_HEATER=2000
+INPUT_REGISTERS_STATION=3000
+
+set_personality()
+{
+	local personality=$1
+
+	echo "Personality: $personality"
+  echo "Modbus address: $MODBUS_ADDRESS"
+  echo "Register: $MODBUS_PERSONALITY_REGISTER"
+  echo "Baud rate: $BAUDRATE"
+  echo "Parity: $PARITY"
+  echo "Port: $COMPORT"
+	
+	do_modpoll -a $MODBUS_ADDRESS -r $MODBUS_PERSONALITY_REGISTER -c 1 -b $BAUDRATE -p $PARITY -o 5.0 -0 $COMPORT $personality
+}
+
+
+
+

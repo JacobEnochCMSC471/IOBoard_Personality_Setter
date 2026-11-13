@@ -1,0 +1,10 @@
+<RCC>
+    <qresource prefix="/.">
+        <file>green_lamp_off.png</file>
+        <file>green_lamp_on.png</file>
+        <file>red_lamp_off.png</file>
+        <file>red_lamp_on.png</file>
+        <file>yellow_lamp_off.png</file>
+        <file>yellow_lamp_on.png</file>
+    </qresource>
+</RCC>
