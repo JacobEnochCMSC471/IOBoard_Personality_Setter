@@ -2,8 +2,8 @@ import sys
 import os
 import subprocess
 import re
-import csv
-from pathlib import Path
+
+from general_functions import *
 from PySide6.QtWidgets import QApplication, QDialog
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtCore import QFile
@@ -13,39 +13,16 @@ FIRMWARE_REGISTER = 1100
 PERSONALITY_REGISTER = 1304
 
 SCRIPT_DIR = Path("Scripts")
-#SCRIPT_DIR = Path(__file__).parent / "Scripts"
 BASH_SCRIPT = SCRIPT_DIR / "action_runner.sh"
-#asset_dir = Path(__file__).parent / "UI/Assets"
 asset_dir = Path("UI/Assets")
-
-
-# Load in values from the personalities.csv file, combine into one dictionary.
-def load_personalities(filepath):
-    personalities = {}
-
-    try:
-        with open(filepath, "r", newline="") as file:
-            reader = csv.DictReader(file)
-
-            for row in reader:
-                personalities[int(row["Personality_Num"])] = row["Personality_Name"]
-
-        return personalities
-
-    except FileNotFoundError as err:
-        return {}
-
+PRESET_FILE = asset_dir / "preset.csv"
 
 class PersonalitySetter(QDialog):
 
     def __init__(self):
         super().__init__()
 
-        self.mod_poll_path = "modpoll.exe"
-        self.baud_rate = "38400"
-        self.com_port = "COM5"
-        self.bit_parity = "none"
-        self.modbus_address = "1"
+        self.mod_poll_path = self.baud_rate = self.com_port = self.bit_parity = self.modbus_address = ""
 
         # Read the personalities.csv file and populate the dictionary for index/name pairs.
         self.personality_dict = load_personalities(asset_dir / "personalities.csv")
@@ -69,16 +46,17 @@ class PersonalitySetter(QDialog):
         self.ui.badConnectionOnLabel.setPixmap(QPixmap(str(asset_dir /"red_lamp_on.png")))
 
         # Populate the personality combo box with current personalities
-        if self.personality_dict == {}:
-            (self.ui.mainErrorMsgLabel.setText(
+        if not self.personality_dict:
+            self.ui.mainErrorMsgLabel.setText(
                 "Personalities config file not found! Verify that UI/Assets/personalities.csv exists."
-                )
             )
 
         else:
-            for key in self.personality_dict.keys():
-                str_to_add = f" {key}: {self.personality_dict[key]}"
-                self.ui.personalityComboBox.addItem(str_to_add)
+            for key, name in self.personality_dict.items():
+                self.ui.personalityComboBox.addItem(
+                    f"{key}: {name}",
+                    key
+                )
 
         self.pushButtons = [
             self.ui.checkPersonalityPushButton,
@@ -112,20 +90,23 @@ class PersonalitySetter(QDialog):
             self.read_board_firmware_version
         )
 
+        self.ui.saveModbusSettingsPresetPushButton.clicked.connect(
+            self.save_settings_as_preset
+        )
+
+        self.ui.loadPresetModbusSettingsPushButton.clicked.connect(
+            self.load_settings_as_preset
+        )
+
     # Write a new personality value to the PERSONALITY_REGISTER of the board
-    def write_personality(self):
+    def write_personality(self) -> None:
         print("Write Personality button clicked!")
 
-        '''# Get communication settings from UI
-        if self.ui.modPollLocationLineEdit.text():
-            self.mod_poll_path = self.ui.modPollLocationLineEdit.text()'''
-
         # Get selected personality
-        personality_to_write = str(self.ui.personalityComboBox.currentIndex())
+        personality_to_write = str(self.ui.personalityComboBox.currentData())
 
         try:
             # Execute Bash script
-
             result = subprocess.run(
                 [
                     "bash",
@@ -162,9 +143,10 @@ class PersonalitySetter(QDialog):
 
 
     # Write user-defined comms settings to the class to be used later.
-    def write_comms_settings(self):
+    def write_comms_settings(self) -> None:
         print("Write Comms Settings button clicked!")
         self.ui.mainErrorMsgLabel.setText("")
+        self.ui.currentBoardFirmwareVersionNumLabel.setText("Firmware Version")
 
         # Make sure that the filepath exists and change backslashes to forward slashes.
         if os.path.isfile(self.ui.modPollLocationLineEdit.text().replace('"', "").replace("'", "")):
@@ -189,7 +171,7 @@ class PersonalitySetter(QDialog):
 
         print(self.mod_poll_path)
 
-    def read_personality(self):
+    def read_personality(self) -> None:
         print("Read Personality button clicked!")
         personality = -1
         # Execute Bash script
@@ -206,6 +188,7 @@ class PersonalitySetter(QDialog):
             ],
             capture_output=True,
             text=True,
+            timeout=2,
             creationflags=subprocess.CREATE_NO_WINDOW
         )
 
@@ -222,20 +205,24 @@ class PersonalitySetter(QDialog):
             self.ui.mainErrorMsgLabel.setText(result.stderr)
             return
 
-        personality_text = self.personality_dict[personality]
+        # personality_text = self.personality_dict[personality]
+
+        personality_text = self.personality_dict.get(
+            personality,
+            "Unknown Personality"
+        )
 
         self.ui.currentPersonalityNumLabel.setText(str(personality))
         self.ui.currentPersonalityTextLabel.setText(personality_text)
 
     # Allow the user to test current modbus settings and "ping" modbus by doing a read on register 1304 (personality).
-    def test_modbus_connection(self):
+    def test_modbus_connection(self) -> None:
         print("Test Modbus connection button clicked!")
         # Set all lights back to off if not already done & reset error message
         self.ui.greenLightStack.setCurrentIndex(0)
         self.ui.yellowLightStack.setCurrentIndex(0)
         self.ui.redLightStack.setCurrentIndex(0)
         self.ui.mainErrorMsgLabel.setText("")
-
 
         # Call the shell script action_runner with the parameters to try connecting via modbus.
         try:
@@ -289,7 +276,7 @@ class PersonalitySetter(QDialog):
             self.ui.redLightStack.setCurrentIndex(1)
 
     # Read board firmware version from FIRMWARE_REGISTER
-    def read_board_firmware_version(self):
+    def read_board_firmware_version(self ) -> None:
         print("Read Firmware button clicked!")
         firmware_ver = ""
 
@@ -307,6 +294,7 @@ class PersonalitySetter(QDialog):
             ],
             capture_output=True,
             text=True,
+            timeout=2,
             creationflags=subprocess.CREATE_NO_WINDOW
         )
 
@@ -322,18 +310,88 @@ class PersonalitySetter(QDialog):
 
         else:
             print(result.stderr)
+            self.ui.mainErrorMsgLabel.setText(result.stderr)
 
         # Set the UI label to display the firmware version
         self.ui.currentBoardFirmwareVersionNumLabel.setText(str(firmware_ver))
 
     # Toggle enabled state of all buttons in self.pushButtons
-    def toggle_buttons_on(self):
+    def toggle_buttons_on(self) -> None:
         for button in self.pushButtons:
             button.setEnabled(True)
 
-    def toggle_buttons_off(self):
+    def toggle_buttons_off(self) -> None:
         for button in self.pushButtons:
             button.setEnabled(False)
+
+    def save_settings_as_preset(self) -> None:
+        settings = {
+            "modpoll_loc": self.mod_poll_path,
+            "baud": self.baud_rate,
+            "port": self.com_port,
+            "parity": self.bit_parity,
+            "address": self.modbus_address,
+        }
+        try:
+            with open(PRESET_FILE, "w", newline="") as csvfile:
+                writer = csv.DictWriter(csvfile, fieldnames=settings.keys())
+                writer.writeheader()
+                writer.writerow(settings)
+
+            self.ui.mainErrorMsgLabel.setText("Preset saved successfully.")
+
+        except OSError as err:
+            self.ui.mainErrorMsgLabel.setText(f"Could not save preset: {err}")
+
+
+    def load_settings_as_preset(self) -> None:
+            try:
+                with open(PRESET_FILE, "r",newline="") as csvfile:
+                    reader = csv.DictReader(csvfile)
+
+                    required_fields = {
+                        "modpoll_loc", "baud", "port", "parity", "address"
+                    }
+
+                    if not reader.fieldnames or not required_fields.issubset(reader.fieldnames):
+                        raise ValueError("Preset file is missing required columns.")
+
+                    row = next(reader, None)
+
+                    if row is None:
+                        raise ValueError("Preset file is empty.")
+
+                    # Parse and validate values before changing the application settings
+                    self.mod_poll_path = row["modpoll_loc"]
+                    self.baud_rate = row["baud"]
+                    self.com_port = row["port"]
+                    self.bit_parity = row["parity"]
+                    self.modbus_address = int(row["address"])
+
+                    baud_index = self.ui.modBusSettingsBaudRateComboBox.findText(self.baud_rate)
+                    port_index = self.ui.modBusSettingsPortComboBox.findText(self.com_port)
+                    parity_index = self.ui.modBusSettingsParityComboBox.findText(self.bit_parity)
+
+                    # Update UI with new values that were loaded from file
+                    self.ui.modPollLocationLineEdit.setText(self.mod_poll_path)
+                    self.ui.modBusSettingsBaudRateComboBox.setCurrentIndex(baud_index)
+                    self.ui.modBusSettingsPortComboBox.setCurrentIndex(port_index)
+                    self.ui.modBusSettingsParityComboBox.setCurrentIndex(parity_index)
+                    self.ui.modBusSettingsSpinBox.setValue(self.modbus_address)
+
+                    # Update error message label to inform user of successful load.
+                    self.ui.mainErrorMsgLabel.setText("Preset loaded successfully.")
+
+
+
+            except FileNotFoundError:
+                self.ui.mainErrorMsgLabel.setText("Preset file not found. Make sure that UI/Assets/preset.csv exists.")
+
+            except (ValueError, KeyError) as err:
+                self.ui.mainErrorMsgLabel.setText(f"Invalid preset: {err}")
+
+            except OSError as err:
+                self.ui.mainErrorMsgLabel.setText(f"Could not load preset: {err}")
 
 
 if __name__ == "__main__":

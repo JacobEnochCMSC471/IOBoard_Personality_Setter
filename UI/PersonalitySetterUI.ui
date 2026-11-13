@@ -73,7 +73,7 @@
     <rect>
      <x>210</x>
      <y>120</y>
-     <width>766</width>
+     <width>772</width>
      <height>421</height>
     </rect>
    </property>
@@ -202,57 +202,57 @@
              </item>
             </layout>
            </item>
-          </layout>
-         </widget>
-        </item>
-        <item>
-         <widget class="QFrame" name="readFirmwareFrame">
-          <property name="frameShape">
-           <enum>QFrame::Shape::Panel</enum>
-          </property>
-          <property name="frameShadow">
-           <enum>QFrame::Shadow::Plain</enum>
-          </property>
-          <layout class="QVBoxLayout" name="verticalLayout_5">
            <item>
-            <layout class="QVBoxLayout" name="readFirmwareLayout">
-             <item>
-              <widget class="QLabel" name="readFirmwareVersionTitleLabel">
-               <property name="font">
-                <font>
-                 <bold>true</bold>
-                 <underline>true</underline>
-                </font>
-               </property>
-               <property name="frameShape">
-                <enum>QFrame::Shape::NoFrame</enum>
-               </property>
-               <property name="text">
-                <string>Read Board Firmware Version</string>
-               </property>
-               <property name="alignment">
-                <set>Qt::AlignmentFlag::AlignCenter</set>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QLabel" name="currentBoardFirmwareVersionNumLabel">
-               <property name="text">
-                <string>Firmware Version</string>
-               </property>
-               <property name="alignment">
-                <set>Qt::AlignmentFlag::AlignCenter</set>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QPushButton" name="readBoardFirmwareVersionPushButton">
-               <property name="text">
-                <string>Read Firmware Version</string>
-               </property>
-              </widget>
-             </item>
-            </layout>
+            <widget class="QFrame" name="readFirmwareFrame">
+             <property name="frameShape">
+              <enum>QFrame::Shape::Panel</enum>
+             </property>
+             <property name="frameShadow">
+              <enum>QFrame::Shadow::Plain</enum>
+             </property>
+             <layout class="QVBoxLayout" name="verticalLayout_5">
+              <item>
+               <layout class="QVBoxLayout" name="readFirmwareLayout">
+                <item>
+                 <widget class="QLabel" name="readFirmwareVersionTitleLabel">
+                  <property name="font">
+                   <font>
+                    <bold>true</bold>
+                    <underline>true</underline>
+                   </font>
+                  </property>
+                  <property name="frameShape">
+                   <enum>QFrame::Shape::NoFrame</enum>
+                  </property>
+                  <property name="text">
+                   <string>Read Board Firmware Version</string>
+                  </property>
+                  <property name="alignment">
+                   <set>Qt::AlignmentFlag::AlignCenter</set>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QLabel" name="currentBoardFirmwareVersionNumLabel">
+                  <property name="text">
+                   <string>Firmware Version</string>
+                  </property>
+                  <property name="alignment">
+                   <set>Qt::AlignmentFlag::AlignCenter</set>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QPushButton" name="readBoardFirmwareVersionPushButton">
+                  <property name="text">
+                   <string>Read Firmware Version</string>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
+              </item>
+             </layout>
+            </widget>
            </item>
           </layout>
          </widget>
@@ -635,14 +635,14 @@
              </item>
             </layout>
            </item>
-           <item>
-            <widget class="QPushButton" name="testConnectionPushButton">
-             <property name="text">
-              <string>Test Modbus Connection</string>
-             </property>
-            </widget>
-           </item>
           </layout>
+         </item>
+         <item>
+          <widget class="QPushButton" name="testConnectionPushButton">
+           <property name="text">
+            <string>Test Modbus Connection</string>
+           </property>
+          </widget>
          </item>
         </layout>
        </widget>
@@ -669,7 +669,7 @@
         </property>
         <layout class="QVBoxLayout" name="verticalLayout_3">
          <item>
-          <layout class="QVBoxLayout" name="commSettingsLayout" stretch="0,0,0,0,0,0,0">
+          <layout class="QVBoxLayout" name="commSettingsLayout" stretch="0,0,0,0,0,0,0,0,0">
            <property name="spacing">
             <number>20</number>
            </property>
@@ -764,7 +764,7 @@
                 </sizepolicy>
                </property>
                <property name="text">
-                <string>modpoll.exe</string>
+                <string>/path/to/modpoll.exe</string>
                </property>
               </widget>
              </item>
@@ -1064,6 +1064,32 @@
              </property>
              <property name="text">
               <string>Load Settings</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="saveModbusSettingsPresetPushButton">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+               <horstretch>0</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
+             <property name="text">
+              <string>Save Loaded Settings As Preset</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="loadPresetModbusSettingsPushButton">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+               <horstretch>0</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
+             <property name="text">
+              <string>Load Preset Settings</string>
              </property>
             </widget>
            </item>
