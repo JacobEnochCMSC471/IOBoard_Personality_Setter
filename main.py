@@ -369,23 +369,27 @@ class PersonalitySetter(QDialog):
                     bit_parity = row["parity"]
                     modbus_address = int(row["address"])
 
-                    # Find index so display/selection boxes can be updated with loaded values
-                    baud_index = self.ui.modBusSettingsBaudRateComboBox.findText(baud_rate)
-                    port_index = self.ui.modBusSettingsPortComboBox.findText(com_port)
-                    parity_index = self.ui.modBusSettingsParityComboBox.findText(bit_parity)
+                    csvfile.close()
 
-                    # Update UI with new values that were loaded from file
-                    self.ui.modPollLocationLineEdit.setText(mod_poll_path)
-                    self.ui.modBusSettingsBaudRateComboBox.setCurrentIndex(baud_index)
-                    self.ui.modBusSettingsPortComboBox.setCurrentIndex(port_index)
-                    self.ui.modBusSettingsParityComboBox.setCurrentIndex(parity_index)
-                    self.ui.modBusSettingsSpinBox.setValue(modbus_address)
+                # Find index so display/selection boxes can be updated with loaded values
+                baud_index = self.ui.modBusSettingsBaudRateComboBox.findText(baud_rate)
+                port_index = self.ui.modBusSettingsPortComboBox.findText(com_port)
+                parity_index = self.ui.modBusSettingsParityComboBox.findText(bit_parity)
 
-                    # Verify filepath and, if correct, load settings into local vars
-                    self.write_comms_settings()
+                # Update UI with new values that were loaded from file
+                self.ui.modPollLocationLineEdit.setText(mod_poll_path)
+                self.ui.modBusSettingsBaudRateComboBox.setCurrentIndex(baud_index)
+                self.ui.modBusSettingsPortComboBox.setCurrentIndex(port_index)
+                self.ui.modBusSettingsParityComboBox.setCurrentIndex(parity_index)
+                self.ui.modBusSettingsSpinBox.setValue(modbus_address)
 
-                    # Update error message label to inform user of successful load.
-                    self.ui.mainErrorMsgLabel.setText("Preset loaded successfully.")
+                # Verify filepath and, if correct, load settings into local vars
+                self.write_comms_settings()
+
+                # Update error message label to inform user of successful load.
+                self.ui.mainErrorMsgLabel.setText("Preset loaded successfully.")
+
+                csvfile.close()
 
             except FileNotFoundError:
                 self.ui.mainErrorMsgLabel.setText("Preset file not found. Make sure that UI/Assets/preset.csv exists.")
