@@ -173,6 +173,7 @@ class PersonalitySetter(QDialog):
 
     def read_personality(self) -> None:
         print("Read Personality button clicked!")
+        self.ui.mainErrorMsgLabel.setText("")
         personality = -1
         # Execute Bash script
         result = subprocess.run(
@@ -199,6 +200,7 @@ class PersonalitySetter(QDialog):
                 personality = int(match.group(1))
 
             print(f"Personality: {personality}")
+            self.ui.mainErrorMsgLabel.setText("Board personality read successfully!")
 
         else:
             print(result.stderr)
@@ -217,6 +219,7 @@ class PersonalitySetter(QDialog):
 
     # Allow the user to test current modbus settings and "ping" modbus by doing a read on register 1304 (personality).
     def test_modbus_connection(self) -> None:
+        self.ui.mainErrorMsgLabel.setText("")
         print("Test Modbus connection button clicked!")
         # Set all lights back to off if not already done & reset error message
         self.ui.greenLightStack.setCurrentIndex(0)
@@ -278,6 +281,7 @@ class PersonalitySetter(QDialog):
     # Read board firmware version from FIRMWARE_REGISTER
     def read_board_firmware_version(self ) -> None:
         print("Read Firmware button clicked!")
+        self.ui.mainErrorMsgLabel.setText("")
         firmware_ver = ""
 
         # Execute Bash script - call action_runner.sh with parameters to run read_firmware_version case.
@@ -314,6 +318,7 @@ class PersonalitySetter(QDialog):
 
         # Set the UI label to display the firmware version
         self.ui.currentBoardFirmwareVersionNumLabel.setText(str(firmware_ver))
+        self.ui.mainErrorMsgLabel.setText("Board firmware version read successfully!")
 
     # Toggle enabled state of all buttons in self.pushButtons
     def toggle_buttons_on(self) -> None:
@@ -325,6 +330,8 @@ class PersonalitySetter(QDialog):
             button.setEnabled(False)
 
     def save_settings_as_preset(self) -> None:
+        self.ui.mainErrorMsgLabel.setText("")
+
         settings = {
             "modpoll_loc": self.mod_poll_path,
             "baud": self.baud_rate,
@@ -345,6 +352,8 @@ class PersonalitySetter(QDialog):
 
 
     def load_settings_as_preset(self) -> None:
+            self.ui.mainErrorMsgLabel.setText("")
+
             try:
                 # Parse CSV that contains preset values
                 with open(PRESET_FILE, "r",newline="") as csvfile:
