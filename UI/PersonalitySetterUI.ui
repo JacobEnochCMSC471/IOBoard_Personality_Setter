@@ -164,6 +164,10 @@
                 </item>
                 <item>
                  <widget class="QPushButton" name="checkPersonalityPushButton">
+                  <property name="styleSheet">
+                   <string notr="true">border: 1px solid black;
+border-radius: 4px;</string>
+                  </property>
                   <property name="text">
                    <string>Read Personality</string>
                   </property>
@@ -212,10 +216,18 @@
                     <underline>false</underline>
                    </font>
                   </property>
+                  <property name="styleSheet">
+                   <string notr="true">border: 1px solid black;
+border-radius: 4px;</string>
+                  </property>
                  </widget>
                 </item>
                 <item>
                  <widget class="QPushButton" name="writePersonalityPushButton">
+                  <property name="styleSheet">
+                   <string notr="true">border: 1px solid black;
+border-radius: 4px;</string>
+                  </property>
                   <property name="text">
                    <string>Write Personality</string>
                   </property>
@@ -265,6 +277,10 @@
                    </item>
                    <item>
                     <widget class="QPushButton" name="readBoardFirmwareVersionPushButton">
+                     <property name="styleSheet">
+                      <string notr="true">border: 1px solid black;
+border-radius: 4px;</string>
+                     </property>
                      <property name="text">
                       <string>Read Firmware Version</string>
                      </property>
@@ -666,6 +682,10 @@
               <property name="layoutDirection">
                <enum>Qt::LayoutDirection::LeftToRight</enum>
               </property>
+              <property name="styleSheet">
+               <string notr="true">border: 1px solid black;
+border-radius: 4px;</string>
+              </property>
               <property name="text">
                <string>Test Modbus Connection</string>
               </property>
@@ -793,6 +813,10 @@
                     <verstretch>0</verstretch>
                    </sizepolicy>
                   </property>
+                  <property name="styleSheet">
+                   <string notr="true">border: 1px solid black;
+border-radius: 4px;</string>
+                  </property>
                   <property name="text">
                    <string>/path/to/modpoll.exe</string>
                   </property>
@@ -834,6 +858,10 @@
                     <bold>true</bold>
                     <underline>false</underline>
                    </font>
+                  </property>
+                  <property name="styleSheet">
+                   <string notr="true">border: 1px solid black;
+border-radius: 4px;</string>
                   </property>
                   <property name="currentIndex">
                    <number>2</number>
@@ -907,6 +935,10 @@
                     <bold>true</bold>
                     <underline>false</underline>
                    </font>
+                  </property>
+                  <property name="styleSheet">
+                   <string notr="true">border: 1px solid black;
+border-radius: 4px;</string>
                   </property>
                   <item>
                    <property name="text">
@@ -1020,6 +1052,10 @@
                     <underline>false</underline>
                    </font>
                   </property>
+                  <property name="styleSheet">
+                   <string notr="true">border: 1px solid black;
+border-radius: 4px;</string>
+                  </property>
                   <property name="currentIndex">
                    <number>2</number>
                   </property>
@@ -1074,6 +1110,10 @@
                 </item>
                 <item>
                  <widget class="QSpinBox" name="modBusSettingsSpinBox">
+                  <property name="styleSheet">
+                   <string notr="true">border: 1px solid black;
+border-radius: 4px;</string>
+                  </property>
                   <property name="maximum">
                    <number>247</number>
                   </property>
@@ -1092,6 +1132,10 @@
                   <verstretch>0</verstretch>
                  </sizepolicy>
                 </property>
+                <property name="styleSheet">
+                 <string notr="true">border: 1px solid black;
+border-radius: 4px;</string>
+                </property>
                 <property name="text">
                  <string>Load Settings</string>
                 </property>
@@ -1105,6 +1149,10 @@
                   <verstretch>0</verstretch>
                  </sizepolicy>
                 </property>
+                <property name="styleSheet">
+                 <string notr="true">border: 1px solid black;
+border-radius: 4px;</string>
+                </property>
                 <property name="text">
                  <string>Save Loaded Settings As Preset</string>
                 </property>
@@ -1117,6 +1165,10 @@
                   <horstretch>0</horstretch>
                   <verstretch>0</verstretch>
                  </sizepolicy>
+                </property>
+                <property name="styleSheet">
+                 <string notr="true">border: 1px solid black;
+border-radius: 4px;</string>
                 </property>
                 <property name="text">
                  <string>Load Preset Settings</string>
