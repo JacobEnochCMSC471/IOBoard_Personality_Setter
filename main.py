@@ -147,6 +147,8 @@ class PersonalitySetter(QDialog):
         print("Write Comms Settings button clicked!")
         self.ui.mainErrorMsgLabel.setText("")
         self.ui.currentBoardFirmwareVersionNumLabel.setText("Firmware Version")
+        self.ui.currentPersonalityNumLabel.setText("Personality Number")
+        self.ui.currentPersonalityTextLabel.setText("Personality Name")
 
         # Make sure that the filepath exists and change backslashes to forward slashes.
         if os.path.isfile(self.ui.modPollLocationLineEdit.text().replace('"', "").replace("'", "")):
