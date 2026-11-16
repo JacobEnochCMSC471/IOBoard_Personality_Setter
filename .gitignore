@@ -218,3 +218,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+/.idea/misc.xml
+/.idea/modules.xml
+/.idea/PersonalitySetterTool.iml
+/.idea/inspectionProfiles/profiles_settings.xml
+/.idea/vcs.xml
+/.idea/.gitignore
+/UI/PersonalitySetterUI.ui.autosave

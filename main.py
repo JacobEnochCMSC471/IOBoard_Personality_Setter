@@ -346,6 +346,7 @@ class PersonalitySetter(QDialog):
 
     def load_settings_as_preset(self) -> None:
             try:
+                # Parse CSV that contains preset values
                 with open(PRESET_FILE, "r",newline="") as csvfile:
                     reader = csv.DictReader(csvfile)
 
@@ -362,27 +363,29 @@ class PersonalitySetter(QDialog):
                         raise ValueError("Preset file is empty.")
 
                     # Parse and validate values before changing the application settings
-                    self.mod_poll_path = row["modpoll_loc"]
-                    self.baud_rate = row["baud"]
-                    self.com_port = row["port"]
-                    self.bit_parity = row["parity"]
-                    self.modbus_address = int(row["address"])
+                    mod_poll_path = row["modpoll_loc"]
+                    baud_rate = row["baud"]
+                    com_port = row["port"]
+                    bit_parity = row["parity"]
+                    modbus_address = int(row["address"])
 
-                    baud_index = self.ui.modBusSettingsBaudRateComboBox.findText(self.baud_rate)
-                    port_index = self.ui.modBusSettingsPortComboBox.findText(self.com_port)
-                    parity_index = self.ui.modBusSettingsParityComboBox.findText(self.bit_parity)
+                    # Find index so display/selection boxes can be updated with loaded values
+                    baud_index = self.ui.modBusSettingsBaudRateComboBox.findText(baud_rate)
+                    port_index = self.ui.modBusSettingsPortComboBox.findText(com_port)
+                    parity_index = self.ui.modBusSettingsParityComboBox.findText(bit_parity)
 
                     # Update UI with new values that were loaded from file
-                    self.ui.modPollLocationLineEdit.setText(self.mod_poll_path)
+                    self.ui.modPollLocationLineEdit.setText(mod_poll_path)
                     self.ui.modBusSettingsBaudRateComboBox.setCurrentIndex(baud_index)
                     self.ui.modBusSettingsPortComboBox.setCurrentIndex(port_index)
                     self.ui.modBusSettingsParityComboBox.setCurrentIndex(parity_index)
-                    self.ui.modBusSettingsSpinBox.setValue(self.modbus_address)
+                    self.ui.modBusSettingsSpinBox.setValue(modbus_address)
+
+                    # Verify filepath and, if correct, load settings into local vars
+                    self.write_comms_settings()
 
                     # Update error message label to inform user of successful load.
                     self.ui.mainErrorMsgLabel.setText("Preset loaded successfully.")
-
-
 
             except FileNotFoundError:
                 self.ui.mainErrorMsgLabel.setText("Preset file not found. Make sure that UI/Assets/preset.csv exists.")
