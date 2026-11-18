@@ -17,6 +17,17 @@ BASH_SCRIPT = SCRIPT_DIR / "action_runner.sh"
 asset_dir = Path("UI/Assets")
 PRESET_FILE = asset_dir / "preset.csv"
 
+
+def toggle_buttons_off(buttons_list) -> None:
+    for button in buttons_list:
+        button.setEnabled(False)
+
+
+def toggle_buttons_on(buttons_list) -> None:
+    for button in buttons_list:
+        button.setEnabled(True)
+
+
 class PersonalitySetter(QDialog):
 
     def __init__(self):
@@ -65,7 +76,7 @@ class PersonalitySetter(QDialog):
             self.ui.testConnectionPushButton
         ]
 
-        self.toggle_buttons_off()
+        toggle_buttons_off(self.pushButtons)
 
         # Connect write personality button click to write_personality function
         self.ui.writePersonalityPushButton.clicked.connect(
@@ -143,7 +154,7 @@ class PersonalitySetter(QDialog):
 
 
     # Write user-defined comms settings to the class to be used later.
-    def write_comms_settings(self) -> None:
+    def write_comms_settings(self) -> bool:
         print("Write Comms Settings button clicked!")
         self.ui.mainErrorMsgLabel.setText("")
         self.ui.currentBoardFirmwareVersionNumLabel.setText("Firmware Version")
@@ -156,13 +167,13 @@ class PersonalitySetter(QDialog):
             print("File exists and is a regular file.")
             self.mod_poll_path = os.path.normpath(self.ui.modPollLocationLineEdit.text()).replace("\\","/")
             self.mod_poll_path = self.mod_poll_path.replace('"', "").replace("'", "")
-            self.toggle_buttons_on()
+            toggle_buttons_on(self.pushButtons)
 
         else:
             # Display error message and turn off buttons to prevent errors if filepath is wrong.
             self.ui.mainErrorMsgLabel.setText("File does not exist!\nCheck ModPoll.exe filepath.")
-            self.toggle_buttons_off()
-            return
+            toggle_buttons_off(self.pushButtons)
+            return False
 
         self.baud_rate = self.ui.modBusSettingsBaudRateComboBox.currentText()
         self.com_port = self.ui.modBusSettingsPortComboBox.currentText()
@@ -171,7 +182,7 @@ class PersonalitySetter(QDialog):
 
         self.ui.mainErrorMsgLabel.setText("Settings Saved!")
 
-        print(self.mod_poll_path)
+        return True
 
     def read_personality(self) -> None:
         print("Read Personality button clicked!")
@@ -313,6 +324,7 @@ class PersonalitySetter(QDialog):
                 firmware_ver = match.group(1)
 
             print(f"Firmware Version: {firmware_ver}")
+            self.ui.mainErrorMsgLabel.setText("Board firmware version read successfully!")
 
         else:
             print(result.stderr)
@@ -320,16 +332,6 @@ class PersonalitySetter(QDialog):
 
         # Set the UI label to display the firmware version
         self.ui.currentBoardFirmwareVersionNumLabel.setText(str(firmware_ver))
-        self.ui.mainErrorMsgLabel.setText("Board firmware version read successfully!")
-
-    # Toggle enabled state of all buttons in self.pushButtons
-    def toggle_buttons_on(self) -> None:
-        for button in self.pushButtons:
-            button.setEnabled(True)
-
-    def toggle_buttons_off(self) -> None:
-        for button in self.pushButtons:
-            button.setEnabled(False)
 
     def save_settings_as_preset(self) -> None:
         self.ui.mainErrorMsgLabel.setText("")
@@ -395,10 +397,12 @@ class PersonalitySetter(QDialog):
                 self.ui.modBusSettingsSpinBox.setValue(modbus_address)
 
                 # Verify filepath and, if correct, load settings into local vars
-                self.write_comms_settings()
+                if self.write_comms_settings():
+                    self.ui.mainErrorMsgLabel.setText("Preset loaded successfully.")
 
-                # Update error message label to inform user of successful load.
-                self.ui.mainErrorMsgLabel.setText("Preset loaded successfully.")
+                else:
+                    # Update error message label to inform user of successful load.
+                    self.ui.mainErrorMsgLabel.setText("Preset not loaded successfully. Check preset.csv formatting/contents or save another preset.")
 
                 csvfile.close()
 
