@@ -161,12 +161,10 @@ class PersonalitySetter(QDialog):
         self.ui.currentPersonalityNumLabel.setText("Personality Number")
         self.ui.currentPersonalityTextLabel.setText("Personality Name")
 
-        # Make sure that the filepath exists and change backslashes to forward slashes.
-        if os.path.isfile(self.ui.modPollLocationLineEdit.text().replace('"', "").replace("'", "")):
-            # Replace backslashes to forward slashes and turn on buttons to allow function. Remove quotes too.
-            print("File exists and is a regular file.")
-            self.mod_poll_path = os.path.normpath(self.ui.modPollLocationLineEdit.text()).replace("\\","/")
-            self.mod_poll_path = self.mod_poll_path.replace('"', "").replace("'", "")
+        temp_path = self.ui.modPollLocationLineEdit.text().strip('"').strip("'")
+
+        if os.path.isfile(temp_path):
+            self.mod_poll_path = temp_path
             toggle_buttons_on(self.pushButtons)
 
         else:
