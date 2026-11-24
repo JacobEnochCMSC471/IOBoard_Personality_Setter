@@ -2,6 +2,7 @@ import sys
 import os
 import subprocess
 import re
+import modbus_handler
 
 from general_functions import *
 from PySide6.QtWidgets import QApplication, QDialog
