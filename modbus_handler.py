@@ -24,9 +24,6 @@ class ModbusHandler:
         self.bytesize = bytesize
         self.address = address
 
-        if self.client.connected:
-            self.client.close()
-
         self.client = ModbusSerialClient(
             port=self.port,
             baudrate=self.baudrate,
@@ -37,11 +34,11 @@ class ModbusHandler:
         )
 
         if self.client.connect():
-            print("New Connection successful!")
+            print("New connection settings successful!")
             return True
 
         else:
-            print("New Connection Failed!")
+            print("New connection settings failed!")
             return False
 
     def test_connection(self: ModbusHandler) -> bool:
@@ -90,15 +87,16 @@ class ModbusHandler:
             return None
 
 
-    def write_register(self: ModbusHandler, register: int, reg_count: int, value: Any) -> bool:
+    def write_register(self: ModbusHandler, register: int, value: Any) -> bool:
         if not self.client.connected:
             self.client.connect()
 
         if self.client.connected:
             result = self.client.write_register(
-                address=register,  # register number
-                value=value,  # value to write
-                device_id=self.address  # device address (unit ID)
+                address=register,        # register number
+                value=value,             # value to write
+                device_id=self.address,  # device address (unit ID)
+                no_response_expected=True
             )
 
             if not result.isError():
