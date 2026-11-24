@@ -5,7 +5,7 @@ from pymodbus.client import ModbusSerialClient
 
 # "C:/Users/JacobEnoch/OneDrive - Novatec, Inc/Desktop/modpoll/modpoll/win/modpoll.exe",38400,COM5,none,1
 
-class Modbus_Handler:
+class ModbusHandler:
     def __init__(self):
         self.client = ModbusSerialClient()
         self.baudrate = 38400   # Unlikely to change for boards
@@ -16,7 +16,7 @@ class Modbus_Handler:
         self.address = 1        # Will change depending on # of boards + channels
 
 
-    def set_new_settings(self: Modbus_Handler, baudrate: int, port: str, parity: str, stopbits: int, address: int, bytesize: int = 8) -> bool:
+    def set_new_settings(self: ModbusHandler, baudrate: int, port: str, parity: str, stopbits: int, address: int, bytesize: int = 8) -> bool:
         self.baudrate = baudrate
         self.port = port
         self.parity = parity
@@ -44,7 +44,7 @@ class Modbus_Handler:
             print("New Connection Failed!")
             return False
 
-    def test_connection(self: Modbus_Handler) -> bool:
+    def test_connection(self: ModbusHandler) -> bool:
         """client = ModbusSerialClient(
             port=self.port,
             baudrate=self.baudrate,
@@ -72,7 +72,7 @@ class Modbus_Handler:
         return False
 
 # Used for personality reading,
-    def read_register(self: Modbus_Handler, register: int, reg_count: int) -> list|None:
+    def read_register(self: ModbusHandler, register: int, reg_count: int) -> list|None:
         if not self.client.connected:
             self.client.connect()
 
@@ -90,7 +90,7 @@ class Modbus_Handler:
             return None
 
 
-    def write_register(self: Modbus_Handler, register: int, reg_count: int, value: Any) -> bool:
+    def write_register(self: ModbusHandler, register: int, reg_count: int, value: Any) -> bool:
         if not self.client.connected:
             self.client.connect()
 
@@ -105,7 +105,8 @@ class Modbus_Handler:
                 print("Write register succeeded!")
                 print(result)
                 return True
-            else:
+
+            elif result.isError():
                 print("Write register failed!")
                 print(result)
                 return False
@@ -113,9 +114,9 @@ class Modbus_Handler:
         return False
 
 
-test = Modbus_Handler()
+# test = ModbusHandler()
 
-test.test_connection()
+# test.test_connection()
 
 '''
 

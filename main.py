@@ -2,6 +2,9 @@ import sys
 import os
 import subprocess
 import re
+
+from pymodbus.client import ModbusSerialClient
+
 import modbus_handler
 
 from general_functions import *
@@ -38,6 +41,8 @@ class PersonalitySetter(QDialog):
 
         # Read the personalities.csv file and populate the dictionary for index/name pairs.
         self.personality_dict = load_personalities(asset_dir / "personalities.csv")
+
+        self.mbus_client = modbus_handler.ModbusHandler()
 
         # Load the UI file
         loader = QUiLoader()
@@ -115,9 +120,18 @@ class PersonalitySetter(QDialog):
         print("Write Personality button clicked!")
 
         # Get selected personality
-        personality_to_write = str(self.ui.personalityComboBox.currentData())
+        personality_to_write = int(self.ui.personalityComboBox.currentData())
 
-        try:
+        res = self.mbus_client.write_register(register=1304, reg_count=1, value=personality_to_write)
+
+        if res:
+            self.ui.mainErrorMsgLabel.setText("Write Personality Succeeded!")
+
+        else:
+            self.ui.mainErrorMsgLabel.setText("Modbus write failed! Check wiring and connection settings.")
+
+        return
+        '''try:
             # Execute Bash script
             result = subprocess.run(
                 [
@@ -144,14 +158,13 @@ class PersonalitySetter(QDialog):
                 print(result.stderr)
                 self.ui.mainErrorMsgLabel.setText(result.stderr)
 
-            return
-
         except subprocess.TimeoutExpired:
             print("Write personality timeout!")
             err_msg = ("Timeout after personality write occurred.\n"
                        "Board will reboot automatically after a new personality is loaded.\n"
                        "To verify successful write, read personality after board reboots.")
             self.ui.mainErrorMsgLabel.setText(err_msg)
+'''
 
 
     # Write user-defined comms settings to the class to be used later.
