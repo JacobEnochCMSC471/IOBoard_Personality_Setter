@@ -122,7 +122,7 @@ class PersonalitySetter(QDialog):
         # Get selected personality
         personality_to_write = int(self.ui.personalityComboBox.currentData())
 
-        res = self.mbus_client.write_register(register=1304, reg_count=1, value=personality_to_write)
+        res = self.mbus_client.write_register(register=1304, value=personality_to_write)
 
         if res:
             self.ui.mainErrorMsgLabel.setText("Write Personality Succeeded!")
@@ -175,8 +175,8 @@ class PersonalitySetter(QDialog):
         self.ui.currentPersonalityNumLabel.setText("Personality Number")
         self.ui.currentPersonalityTextLabel.setText("Personality Name")
 
-        temp_path = self.ui.modPollLocationLineEdit.text().strip('"').strip("'")
-
+        #temp_path = self.ui.modPollLocationLineEdit.text().strip('"').strip("'")
+        '''
         if os.path.isfile(temp_path):
             self.mod_poll_path = temp_path
             toggle_buttons_on(self.pushButtons)
@@ -185,12 +185,12 @@ class PersonalitySetter(QDialog):
             # Display error message and turn off buttons to prevent errors if filepath is wrong.
             self.ui.mainErrorMsgLabel.setText("File does not exist!\nCheck ModPoll.exe filepath.")
             toggle_buttons_off(self.pushButtons)
-            return False
+            return False'''
 
-        self.baud_rate = self.ui.modBusSettingsBaudRateComboBox.currentText()
+        self.baud_rate = int(self.ui.modBusSettingsBaudRateComboBox.currentText())
         self.com_port = self.ui.modBusSettingsPortComboBox.currentText()
         self.bit_parity = self.ui.modBusSettingsParityComboBox.currentText()
-        self.modbus_address = str(self.ui.modBusSettingsSpinBox.value())
+        self.modbus_address = int(self.ui.modBusSettingsSpinBox.value())
 
         self.ui.mainErrorMsgLabel.setText("Settings Saved!")
 

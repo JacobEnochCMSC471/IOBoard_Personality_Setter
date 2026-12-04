@@ -1,28 +1,25 @@
 from typing import Any
-
-import modbus_debug
 from pymodbus.client import ModbusSerialClient
 
-# "C:/Users/JacobEnoch/OneDrive - Novatec, Inc/Desktop/modpoll/modpoll/win/modpoll.exe",38400,COM5,none,1
 
 class ModbusHandler:
+
     def __init__(self):
-        self.client = ModbusSerialClient()
-        self.baudrate = 38400   # Unlikely to change for boards
+        # Default communication settings
+        self.baudrate = 38400
         self.port = "COM5"
-        self.parity = 'N'       # Unlikely to change for boards
-        self.stopbits = 1       # Unlikely to change for boards
-        self.bytesize = 8       # Unlikely to change for boards
-        self.address = 1        # Will change depending on # of boards + channels
+        self.parity = "N"
+        self.stopbits = 1
+        self.bytesize = 8
+        self.address = 1
+        self.timeout = 3
 
+        self.client = None
 
-    def set_new_settings(self: ModbusHandler, baudrate: int, port: str, parity: str, stopbits: int, address: int, bytesize: int = 8) -> bool:
-        self.baudrate = baudrate
-        self.port = port
-        self.parity = parity
-        self.stopbits = stopbits
-        self.bytesize = bytesize
-        self.address = address
+        self._create_client()
+
+    # Create client using current settings
+    def _create_client(self) -> None:
 
         self.client = ModbusSerialClient(
             port=self.port,
@@ -30,103 +27,127 @@ class ModbusHandler:
             bytesize=self.bytesize,
             parity=self.parity,
             stopbits=self.stopbits,
-            timeout=3
+            timeout=self.timeout
         )
 
-        if self.client.connect():
-            print("New connection settings successful!")
+    # Update settings and recreate client
+    def set_new_settings(
+        self,
+        baudrate: int,
+        port: str,
+        parity: str,
+        stopbits: int,
+        address: int,
+        bytesize: int = 8
+    ) -> bool:
+
+        # Close existing connection
+        if self.client and self.client.connected:
+            self.client.close()
+
+        # Update stored settings
+        self.baudrate = baudrate
+        self.port = port
+        self.parity = parity
+        self.stopbits = stopbits
+        self.bytesize = bytesize
+        self.address = address
+
+        # Recreate client
+        self._create_client()
+
+        # Attempt connection
+        return self.client.connect()
+
+    # Ensure connection exists
+    def ensure_connection(self) -> bool:
+
+        if self.client.connected:
             return True
 
-        else:
-            print("New connection settings failed!")
-            return False
+        return self.client.connect()
 
     def test_connection(self: ModbusHandler) -> bool:
-        """client = ModbusSerialClient(
-            port=self.port,
-            baudrate=self.baudrate,
-            bytesize=self.bytesize,
-            parity=self.parity,
-            stopbits=self.stopbits,
-            timeout=3
-        )"""
 
         if not self.client.connected:
-            self.client.connect()
-
-        if self.client.connected:
-            result = self.client.read_holding_registers(1304, count=1, device_id=1)
-
-            if not result.isError():
-                print("Connection Test Passed!")
-                print(result.registers[0])
-                return True
-
-            else:
-                print("Connection Test Failed!")
+            if not self.client.connect():
+                print("Failed to open serial port!")
                 return False
 
-        return False
-
-# Used for personality reading,
-    def read_register(self: ModbusHandler, register: int, reg_count: int) -> list|None:
-        if not self.client.connected:
-            self.client.connect()
-
-        if self.client.connected:
-            result = self.client.read_holding_registers(register, count=reg_count, device_id=self.address)
-
-            if not result.isError():
-                return list(result.registers)
-
-            else:
-                return None
-
-        else:
-            print("Read Personality Failed To Connect!")
-            return None
-
-
-    def write_register(self: ModbusHandler, register: int, value: Any) -> bool:
-        if not self.client.connected:
-            self.client.connect()
-
-        if self.client.connected:
-            result = self.client.write_register(
-                address=register,        # register number
-                value=value,             # value to write
-                device_id=self.address,  # device address (unit ID)
-                no_response_expected=True
+        try:
+            result = self.client.read_holding_registers(
+                address=1304,
+                count=1,
+                device_id=self.address
             )
 
             if not result.isError():
-                print("Write register succeeded!")
-                print(result)
+                print("Modbus communication successful!")
+                print(f"Personality: {result.registers[0]}")
                 return True
 
-            elif result.isError():
-                print("Write register failed!")
-                print(result)
+            else:
+                print(f"Modbus communication failed: {result}")
                 return False
 
+        except Exception as e:
+            print(f"Modbus exception: {e}")
+            return False
+
+# Used for personality reading,
+    def read_register(self, register: int, reg_count: int) -> list | None:
+
+        if not self.ensure_connection():
+            print("Failed to connect!")
+            return None
+
+        result = self.client.read_holding_registers(
+            address=register,
+            count=reg_count,
+            device_id=self.address
+        )
+
+        if not result.isError():
+            return list(result.registers)
+
+        print(f"Read failed: {result}")
+        return None
+
+    def write_register(self, register: int, value: Any) -> bool:
+
+        if not self.ensure_connection():
+            print("Failed to connect!")
+            return False
+
+        result = self.client.write_register(
+            address=register,
+            value=value,
+            device_id=self.address
+        )
+
+        if not result.isError():
+            print("Write succeeded!")
+            return True
+
+        print(f"Write failed: {result}")
         return False
 
 
-# test = ModbusHandler()
+test = ModbusHandler()
+test.test_connection()
+test.write_register(register=1304, value=3)
+test.test_connection()
 
-# test.test_connection()
 
-'''
-
-modbus_debug.scan_slaves('COM5')
+"""modbus_debug.scan_slaves('COM5')
 modbus_debug.test_serial_port('COM5')
 
 import pymodbus
 print(pymodbus.__version__)
 
 available = modbus_debug.find_serial_ports()
-modbus_debug.detect_settings("COM5")
-
+modbus_debug.detect_settings("COM5")"""
+'''
 import pymodbus
 print("PySerial version:", serial.VERSION)
 print("PySerial location:", serial.__file__)

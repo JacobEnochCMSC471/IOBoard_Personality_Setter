@@ -3,3 +3,6 @@ Personality_Num,Personality_Name
 1,Heater
 2,FTB/Convey
 3,WeighSense
+4,Dryer(No PID)
+5,Dryer(NBX-15)
+6,Dryer(NBX-25)
