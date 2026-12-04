@@ -1,6 +1,9 @@
 from typing import Any
 from pymodbus.client import ModbusSerialClient
+from pymodbus.exceptions import ModbusIOException
 
+FIRMWARE_REGISTER = 1100
+PERSONALITY_REGISTER = 1304
 
 class ModbusHandler:
 
@@ -62,93 +65,87 @@ class ModbusHandler:
     # Ensure connection exists
     def ensure_connection(self) -> bool:
 
+        if self.client is None:
+            return False
+
         if self.client.connected:
             return True
 
         return self.client.connect()
 
-    def test_connection(self: ModbusHandler) -> bool:
+    def test_connection(self) -> int:
 
-        if not self.client.connected:
-            if not self.client.connect():
-                print("Failed to open serial port!")
-                return False
+        if not self.ensure_connection():
+            print("Failed to open serial port!")
+            return -1
 
         try:
             result = self.client.read_holding_registers(
-                address=1304,
+                address=PERSONALITY_REGISTER,
                 count=1,
                 device_id=self.address
             )
 
-            if not result.isError():
-                print("Modbus communication successful!")
-                print(f"Personality: {result.registers[0]}")
-                return True
+            if isinstance(result, ModbusIOException):
+                print(f"Modbus timeout: {result}")
+                return -2
 
-            else:
+            if result.isError():
                 print(f"Modbus communication failed: {result}")
-                return False
+                return -3
 
-        except Exception as e:
+            print("Modbus communication successful!")
+            print(f"Personality: {result.registers[0]}")
+            return 0
+
+        except ModbusIOException as e:
             print(f"Modbus exception: {e}")
-            return False
+            return -2
 
 # Used for personality reading,
-    def read_register(self, register: int, reg_count: int) -> list | None:
+    def read_register(self, register: int, reg_count: int) -> list | bool:
 
-        if not self.ensure_connection():
-            print("Failed to connect!")
-            return None
+        try:
+            if not self.ensure_connection():
+                print("Failed to connect!")
+                return False
 
-        result = self.client.read_holding_registers(
-            address=register,
-            count=reg_count,
-            device_id=self.address
-        )
+            result = self.client.read_holding_registers(
+                address=register,
+                count=reg_count,
+                device_id=self.address
+            )
 
-        if not result.isError():
+            if isinstance(result, ModbusIOException) or result.isError():
+                print(f"Read failed: {result}")
+                return False
+
             return list(result.registers)
 
-        print(f"Read failed: {result}")
-        return None
+        except Exception as e:
+            print(f"Read exception: {e}")
+            return False
 
     def write_register(self, register: int, value: Any) -> bool:
 
-        if not self.ensure_connection():
-            print("Failed to connect!")
+        try:
+            if not self.ensure_connection():
+                print("Failed to connect!")
+                return False
+
+            result = self.client.write_register(
+                address=register,
+                value=value,
+                device_id=self.address
+            )
+
+            if not result.isError():
+                print("Write succeeded!")
+                return True
+
+            print(f"Write failed: {result}")
             return False
 
-        result = self.client.write_register(
-            address=register,
-            value=value,
-            device_id=self.address
-        )
-
-        if not result.isError():
-            print("Write succeeded!")
-            return True
-
-        print(f"Write failed: {result}")
-        return False
-
-
-test = ModbusHandler()
-test.test_connection()
-test.write_register(register=1304, value=3)
-test.test_connection()
-
-
-"""modbus_debug.scan_slaves('COM5')
-modbus_debug.test_serial_port('COM5')
-
-import pymodbus
-print(pymodbus.__version__)
-
-available = modbus_debug.find_serial_ports()
-modbus_debug.detect_settings("COM5")"""
-'''
-import pymodbus
-print("PySerial version:", serial.VERSION)
-print("PySerial location:", serial.__file__)
-print("PyModbus version:", pymodbus.__version__)'''
+        except Exception as e:
+            print(f"Read exception: {e}")
+            return False

@@ -1,23 +1,11 @@
 import sys
-import os
-import subprocess
-import re
-
-from pymodbus.client import ModbusSerialClient
-
 import modbus_handler
-
 from general_functions import *
 from PySide6.QtWidgets import QApplication, QDialog
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtCore import QFile
 from PySide6.QtGui import QPixmap
 
-FIRMWARE_REGISTER = 1100
-PERSONALITY_REGISTER = 1304
-
-SCRIPT_DIR = Path("Scripts")
-BASH_SCRIPT = SCRIPT_DIR / "action_runner.sh"
 asset_dir = Path("UI/Assets")
 PRESET_FILE = asset_dir / "preset.csv"
 
@@ -36,13 +24,10 @@ class PersonalitySetter(QDialog):
 
     def __init__(self):
         super().__init__()
-
-        self.mod_poll_path = self.baud_rate = self.com_port = self.bit_parity = self.modbus_address = ""
+        self.mbus_client = modbus_handler.ModbusHandler()
 
         # Read the personalities.csv file and populate the dictionary for index/name pairs.
         self.personality_dict = load_personalities(asset_dir / "personalities.csv")
-
-        self.mbus_client = modbus_handler.ModbusHandler()
 
         # Load the UI file
         loader = QUiLoader()
@@ -122,7 +107,7 @@ class PersonalitySetter(QDialog):
         # Get selected personality
         personality_to_write = int(self.ui.personalityComboBox.currentData())
 
-        res = self.mbus_client.write_register(register=1304, value=personality_to_write)
+        res = self.mbus_client.write_register(register=modbus_handler.PERSONALITY_REGISTER, value=personality_to_write)
 
         if res:
             self.ui.mainErrorMsgLabel.setText("Write Personality Succeeded!")
@@ -131,41 +116,6 @@ class PersonalitySetter(QDialog):
             self.ui.mainErrorMsgLabel.setText("Modbus write failed! Check wiring and connection settings.")
 
         return
-        '''try:
-            # Execute Bash script
-            result = subprocess.run(
-                [
-                    "bash",
-                    str(BASH_SCRIPT),
-                    "write_personality",
-                    self.mod_poll_path,
-                    self.baud_rate,
-                    self.com_port,
-                    self.bit_parity,
-                    self.modbus_address,
-                    personality_to_write
-                ],
-                capture_output=True,
-                text=True,
-                timeout=5,
-                creationflags=subprocess.CREATE_NO_WINDOW,
-            )
-
-            if result.returncode == 0:
-                return
-
-            else:
-                print(result.stderr)
-                self.ui.mainErrorMsgLabel.setText(result.stderr)
-
-        except subprocess.TimeoutExpired:
-            print("Write personality timeout!")
-            err_msg = ("Timeout after personality write occurred.\n"
-                       "Board will reboot automatically after a new personality is loaded.\n"
-                       "To verify successful write, read personality after board reboots.")
-            self.ui.mainErrorMsgLabel.setText(err_msg)
-'''
-
 
     # Write user-defined comms settings to the class to be used later.
     def write_comms_settings(self) -> bool:
@@ -175,72 +125,56 @@ class PersonalitySetter(QDialog):
         self.ui.currentPersonalityNumLabel.setText("Personality Number")
         self.ui.currentPersonalityTextLabel.setText("Personality Name")
 
-        #temp_path = self.ui.modPollLocationLineEdit.text().strip('"').strip("'")
-        '''
-        if os.path.isfile(temp_path):
-            self.mod_poll_path = temp_path
-            toggle_buttons_on(self.pushButtons)
+        baud = int(self.ui.modBusSettingsBaudRateComboBox.currentText())
+        com_port = self.ui.modBusSettingsPortComboBox.currentText()
+        bit_parity = self.ui.modBusSettingsParityComboBox.currentText()
+
+        if bit_parity == "Even":
+            bit_parity = "E"
+
+        elif bit_parity == "Odd":
+            bit_parity = "O"
 
         else:
-            # Display error message and turn off buttons to prevent errors if filepath is wrong.
-            self.ui.mainErrorMsgLabel.setText("File does not exist!\nCheck ModPoll.exe filepath.")
+            bit_parity = "N"
+
+        modbus_address = int(self.ui.modBusSettingsSpinBox.value())
+        stop_bits = 1
+        bytesize = 8
+
+        test_conn = self.mbus_client.set_new_settings(baudrate=baud, port=com_port, parity=bit_parity, address=modbus_address,stopbits=stop_bits, bytesize=bytesize)
+
+        if test_conn:
+            self.ui.mainErrorMsgLabel.setText("Connection successful! Settings saved!")
+            toggle_buttons_on(self.pushButtons)
+            return True
+
+        else:
+            self.ui.mainErrorMsgLabel.setText("Connection unsuccessful! Verify settings and load again.")
             toggle_buttons_off(self.pushButtons)
-            return False'''
-
-        self.baud_rate = int(self.ui.modBusSettingsBaudRateComboBox.currentText())
-        self.com_port = self.ui.modBusSettingsPortComboBox.currentText()
-        self.bit_parity = self.ui.modBusSettingsParityComboBox.currentText()
-        self.modbus_address = int(self.ui.modBusSettingsSpinBox.value())
-
-        self.ui.mainErrorMsgLabel.setText("Settings Saved!")
-
-        return True
+            return False
 
     def read_personality(self) -> None:
         print("Read Personality button clicked!")
         self.ui.mainErrorMsgLabel.setText("")
-        personality = -1
-        # Execute Bash script
-        result = subprocess.run(
-            [
-                "bash",
-                str(BASH_SCRIPT),
-                "read_personality",
-                self.mod_poll_path,
-                self.baud_rate,
-                self.com_port,
-                self.bit_parity,
-                self.modbus_address
-            ],
-            capture_output=True,
-            text=True,
-            timeout=2,
-            creationflags=subprocess.CREATE_NO_WINDOW
-        )
 
-        if result.returncode == 0:
-            match = re.search(r"\[1304]:\s*(\d+)", result.stdout)
+        personality = self.mbus_client.read_register(register=1304,reg_count=1)
 
-            if match:
-                personality = int(match.group(1))
-
+        if isinstance(personality, list):
+            personality = personality[0]
             print(f"Personality: {personality}")
             self.ui.mainErrorMsgLabel.setText("Board personality read successfully!")
 
+            personality_text = self.personality_dict.get(
+                personality,
+                "Unknown Personality"
+            )
+
+            self.ui.currentPersonalityNumLabel.setText(str(personality))
+            self.ui.currentPersonalityTextLabel.setText(personality_text)
+
         else:
-            print(result.stderr)
-            self.ui.mainErrorMsgLabel.setText(result.stderr)
-            return
-
-        # personality_text = self.personality_dict[personality]
-
-        personality_text = self.personality_dict.get(
-            personality,
-            "Unknown Personality"
-        )
-
-        self.ui.currentPersonalityNumLabel.setText(str(personality))
-        self.ui.currentPersonalityTextLabel.setText(personality_text)
+            self.ui.mainErrorMsgLabel.setText("Board personality read unsuccessfully! Verify settings/wiring and try again.")
 
     # Allow the user to test current modbus settings and "ping" modbus by doing a read on register 1304 (personality).
     def test_modbus_connection(self) -> None:
@@ -252,42 +186,16 @@ class PersonalitySetter(QDialog):
         self.ui.redLightStack.setCurrentIndex(0)
         self.ui.mainErrorMsgLabel.setText("")
 
-        # Call the shell script action_runner with the parameters to try connecting via modbus.
-        try:
-            result = subprocess.run(
-                [
-                    "bash",
-                    str(BASH_SCRIPT),
-                    "read_personality",
-                    self.mod_poll_path,
-                    self.baud_rate,
-                    self.com_port,
-                    self.bit_parity,
-                    self.modbus_address
-                ],
-                capture_output=True,
-                text=True,
-                timeout=2,
-                creationflags=subprocess.CREATE_NO_WINDOW
-            )
+        result = self.mbus_client.test_connection()
 
-            # Success error code, turn on green light and display success message
-            if result.returncode == 0:
-                self.ui.greenLightStack.setCurrentIndex(1)
-                self.ui.mainErrorMsgLabel.setText("Connection Successful!")
-                # Green light ON
+        # Success error code, turn on green light and display success message
+        if result == 0:
+            self.ui.greenLightStack.setCurrentIndex(1)
+            self.ui.mainErrorMsgLabel.setText("Connection Successful!")
+            # Green light ON
 
-            # Some error happened, display the message and turn on the red light.
-            elif result.returncode != 0:
-                error_msg = result.stderr
-                print(error_msg)
-                self.ui.mainErrorMsgLabel.setText(error_msg)
-                self.ui.redLightStack.setCurrentIndex(1)
-
-        # Modbus timeout error occurred, indicating that likely port was opened but incorrect settings. Turn yellow on.
-        except subprocess.TimeoutExpired:
-            print("Modbus connection timed out")
-
+        # Some error happened, display the message and turn on the red light.
+        elif result == -2:
             err_msg = ("Modbus connection timed out. Check wiring and settings.\n"
                        "---Typical I/O Board Settings---\n"
                        "Baud Rate: 38400\n"
@@ -295,66 +203,56 @@ class PersonalitySetter(QDialog):
                        "Parity Bit: none\n"
                        "Modbus Address: See dip switches/drawings for reference.")
 
-            self.ui.yellowLightStack.setCurrentIndex(1)
+            print(err_msg)
             self.ui.mainErrorMsgLabel.setText(err_msg)
+            self.ui.yellowLightStack.setCurrentIndex(1)
 
-        # Any other exception: show the error and turn on red light.
-        except Exception as e:
-            self.ui.mainErrorMsgLabel.setText(str(e))
+        elif result == -1 or result == -3:
+            err_msg = ("Modbus connection failed. Check wiring and settings.\n"
+                       "---Typical I/O Board Settings---\n"
+                       "Baud Rate: 38400\n"
+                       "Com Port: Check Device Manager.\n"
+                       "Parity Bit: none\n"
+                       "Modbus Address: See dip switches/drawings for reference.")
+
+            print(err_msg)
+            self.ui.mainErrorMsgLabel.setText(err_msg)
             self.ui.redLightStack.setCurrentIndex(1)
 
     # Read board firmware version from FIRMWARE_REGISTER
     def read_board_firmware_version(self ) -> None:
         print("Read Firmware button clicked!")
         self.ui.mainErrorMsgLabel.setText("")
-        firmware_ver = ""
 
-        # Execute Bash script - call action_runner.sh with parameters to run read_firmware_version case.
-        result = subprocess.run(
-            [
-                "bash",
-                str(BASH_SCRIPT),
-                "read_firmware_version",
-                self.mod_poll_path,
-                self.baud_rate,
-                self.com_port,
-                self.bit_parity,
-                self.modbus_address
-            ],
-            capture_output=True,
-            text=True,
-            timeout=2,
-            creationflags=subprocess.CREATE_NO_WINDOW
-        )
+        result = self.mbus_client.read_register(register=modbus_handler.FIRMWARE_REGISTER,reg_count=2)
+        if result:
 
-        # If successful, find the exact line that contains [1100]. Firmware version returned here.
-        if result.returncode == 0:
-            match = re.search(r"\[1100]:\s*(\d+)", result.stdout)
-
-            # Grab the first match (there should only be one)
-            if match:
-                firmware_ver = match.group(1)
-
-            print(f"Firmware Version: {firmware_ver}")
-            self.ui.mainErrorMsgLabel.setText("Board firmware version read successfully!")
+            firmware = (result[1] << 16) | result[0]
+            self.ui.currentBoardFirmwareVersionNumLabel.setText(str(firmware))
+            self.ui.mainErrorMsgLabel.setText("Firmware version read successfully!")
 
         else:
-            print(result.stderr)
-            self.ui.mainErrorMsgLabel.setText(result.stderr)
-
-        # Set the UI label to display the firmware version
-        self.ui.currentBoardFirmwareVersionNumLabel.setText(str(firmware_ver))
+            self.ui.mainErrorMsgLabel.setText("Personality read unsuccessfully! Verify settings/wiring and try again.")
 
     def save_settings_as_preset(self) -> None:
         self.ui.mainErrorMsgLabel.setText("")
 
+        if self.mbus_client.parity == "E":
+            parity = "Even"
+
+        elif self.mbus_client.parity == "O":
+            parity = "Odd"
+
+        else:
+            parity = "None"
+
         settings = {
-            "modpoll_loc": self.mod_poll_path,
-            "baud": self.baud_rate,
-            "port": self.com_port,
-            "parity": self.bit_parity,
-            "address": self.modbus_address,
+            "baud": self.mbus_client.baudrate,
+            "port": self.mbus_client.port,
+            "parity": parity,
+            "address": self.mbus_client.address,
         }
+
         try:
             with open(PRESET_FILE, "w", newline="") as csvfile:
                 writer = csv.DictWriter(csvfile, fieldnames=settings.keys())
@@ -376,7 +274,7 @@ class PersonalitySetter(QDialog):
                     reader = csv.DictReader(csvfile)
 
                     required_fields = {
-                        "modpoll_loc", "baud", "port", "parity", "address"
+                        "baud", "port", "parity", "address"
                     }
 
                     if not reader.fieldnames or not required_fields.issubset(reader.fieldnames):
@@ -388,13 +286,10 @@ class PersonalitySetter(QDialog):
                         raise ValueError("Preset file is empty.")
 
                     # Parse and validate values before changing the application settings
-                    mod_poll_path = row["modpoll_loc"]
                     baud_rate = row["baud"]
                     com_port = row["port"]
                     bit_parity = row["parity"]
                     modbus_address = int(row["address"])
-
-                    csvfile.close()
 
                 # Find index so display/selection boxes can be updated with loaded values
                 baud_index = self.ui.modBusSettingsBaudRateComboBox.findText(baud_rate)
@@ -402,7 +297,7 @@ class PersonalitySetter(QDialog):
                 parity_index = self.ui.modBusSettingsParityComboBox.findText(bit_parity)
 
                 # Update UI with new values that were loaded from file
-                self.ui.modPollLocationLineEdit.setText(mod_poll_path)
+                #self.ui.modPollLocationLineEdit.setText(mod_poll_path)
                 self.ui.modBusSettingsBaudRateComboBox.setCurrentIndex(baud_index)
                 self.ui.modBusSettingsPortComboBox.setCurrentIndex(port_index)
                 self.ui.modBusSettingsParityComboBox.setCurrentIndex(parity_index)
