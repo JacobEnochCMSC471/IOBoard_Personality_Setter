@@ -26,7 +26,7 @@ def detect_settings(port):
             )
             if not client.connect():
                 continue
-            for slave in [1, 2,247]:
+            for slave in range(1,248):
                 result = client.read_holding_registers(1304, count=1, device_id=slave)
 
                 if not result.isError():
@@ -75,3 +75,7 @@ def test_serial_port(port, baudrate=38400):
     except Exception as e:
         print(f"Error: {e}")
         return False
+'''
+for port in find_serial_ports():
+
+    detect_settings(port)'''
