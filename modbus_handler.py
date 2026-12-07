@@ -2,6 +2,8 @@ from typing import Any
 from pymodbus.client import ModbusSerialClient
 from pymodbus.exceptions import ModbusIOException
 
+import modbus_debug
+
 FIRMWARE_REGISTER = 1100
 PERSONALITY_REGISTER = 1304
 
@@ -149,3 +151,22 @@ class ModbusHandler:
         except Exception as e:
             print(f"Read exception: {e}")
             return False
+
+    def detect_com_ports(self) -> list | None:
+        try:
+            if not self.ensure_connection():
+                print("Failed to connect!")
+                return None
+
+            active_ports = modbus_debug.find_serial_ports()
+
+            if active_ports:
+                print("Active ports discovered! {}".format(active_ports))
+                return active_ports
+
+            print(f"No ports discovered!")
+            return None
+
+        except Exception as e:
+            print(f"Read exception: {e}")
+            return None

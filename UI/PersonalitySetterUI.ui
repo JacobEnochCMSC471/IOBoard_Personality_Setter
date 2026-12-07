@@ -73,7 +73,7 @@
     <rect>
      <x>230</x>
      <y>80</y>
-     <width>781</width>
+     <width>922</width>
      <height>630</height>
     </rect>
    </property>
@@ -1230,6 +1230,41 @@ border-radius: 4px;</string>
        </size>
       </property>
      </spacer>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QWidget" name="">
+   <property name="geometry">
+    <rect>
+     <x>50</x>
+     <y>190</y>
+     <width>135</width>
+     <height>391</height>
+    </rect>
+   </property>
+   <layout class="QVBoxLayout" name="verticalLayout_15">
+    <item>
+     <widget class="QPushButton" name="detectComPortsPushButton">
+      <property name="contextMenuPolicy">
+       <enum>Qt::ContextMenuPolicy::NoContextMenu</enum>
+      </property>
+      <property name="layoutDirection">
+       <enum>Qt::LayoutDirection::LeftToRight</enum>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">border: 1px solid black;
+border-radius: 4px;</string>
+      </property>
+      <property name="text">
+       <string>Detect Active COM Ports</string>
+      </property>
+      <property name="default">
+       <bool>false</bool>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QListWidget" name="activeComPortsListWidget"/>
     </item>
    </layout>
   </widget>

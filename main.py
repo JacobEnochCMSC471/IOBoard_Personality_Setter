@@ -100,6 +100,12 @@ class PersonalitySetter(QDialog):
             self.load_settings_as_preset
         )
 
+        self.ui.detectComPortsPushButton.clicked.connect(
+            self.check_com_ports
+        )
+
+
+
     # Write a new personality value to the PERSONALITY_REGISTER of the board
     def write_personality(self) -> None:
         print("Write Personality button clicked!")
@@ -225,6 +231,7 @@ class PersonalitySetter(QDialog):
         self.ui.mainErrorMsgLabel.setText("")
 
         result = self.mbus_client.read_register(register=modbus_handler.FIRMWARE_REGISTER,reg_count=2)
+
         if result:
 
             firmware = (result[1] << 16) | result[0]
@@ -321,6 +328,19 @@ class PersonalitySetter(QDialog):
 
             except OSError as err:
                 self.ui.mainErrorMsgLabel.setText(f"Could not load preset: {err}")
+
+    def check_com_ports(self) -> None:
+        self.ui.activeComPortsListWidget.clear()
+
+        com_ports = self.mbus_client.detect_com_ports()
+
+        if com_ports:
+            self.ui.activeComPortsListWidget.addItems(com_ports)
+            self.ui.mainErrorMsgLabel.setText("ComPorts detected!")
+
+        else:
+            self.ui.mainErrorMsgLabel.setText("ComPorts not detected! Verify connections and try again.")
+
 
 
 if __name__ == "__main__":
